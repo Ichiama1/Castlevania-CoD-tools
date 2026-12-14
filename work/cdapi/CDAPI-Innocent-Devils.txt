@@ -1,0 +1,21 @@
+Innocent Devils na CDAPI v1.2
+
+O pacote independente é destinado ao port Windows x64 1.14.1 americano. O SDK mantém a ABI geral 1 e acrescenta símbolos de leitura. Resolva os símbolos por nome no módulo Castlevania.dll.
+
+CdApiReadDevilRosterV1 copia a última lista disponível. O campo id identifica a instância e form_id identifica a forma atual. O consumidor deve usar id para acompanhar uma mesma instância durante uma evolução. active_id igual a zero indica uma lista sem companheiro ativo. O campo learned_skill_ids preserva os 12 espaços nativos e usa zero quando um espaço está vazio. Os cinco campos crystals guardam as contagens das famílias de cristal.
+
+CdApiReadDevilSkillV1 consulta a tabela de habilidades que o jogo carregou de game.dar. Ela fornece o tipo e o custo em corações. A API nomeia os tipos 1 (comando) e 2 (passivo). Os valores 3 a 5 preservam as categorias nativas. Use zero para identificar um espaço de habilidade vazio no inventário. Consultar habilidade com ID zero retorna CDAPI_INVALID_ARGUMENT.
+
+CdApiReadDevilEvolutionRuleV1 consulta por forma e índice a tabela nativa de evolução por cristais. A ordem retornada é a prioridade do jogo. O jogo soma os cristais das famílias marcadas em crystal_mask, compara a soma com required_crystals e usa to_form_id da primeira regra atendida. O bit n de crystal_mask corresponde ao campo crystals[n]. A consulta cobre os caminhos tabelados por cristais.
+
+CdApiReadDevilEventV1 retorna a primeira ocorrência retida depois de after_sequence. Passe zero na primeira chamada e avance o cursor para o sequence recebido. Um salto, após um cursor válido, indica que o leitor ficou para trás do histórico de 32 entradas. SUMMONED, DISMISSED, FORM_CHANGED, SKILL_SELECTED, CRYSTALS_CHANGED e LEARNED_SLOT_CHANGED são observações de estado. Nos eventos de cristais e habilidades aprendidas, slot é o índice a partir de zero. value é o valor novo e previous é o valor anterior. Nos eventos de invocação e dispensa, use devil_id. Uma troca de forma pode ser causada pelo jogo ou por ferramentas de teste. O evento informa a mudança que chegou ao registro de jogo.
+
+Os tamanhos com o alinhamento padrão do Windows x64 são 4968 bytes para CdApiDevilRosterV1, 24 para CdApiDevilEventV1 e 12 para CdApiDevilSkillV1 e 16 para CdApiDevilEvolutionRuleV1. Somente CDAPI_OK preenche a saída. O consumidor pode consultar o snapshot geral para identificar menu, cena e carregamento. CDAPI_CAPTURE=1 permite ler os resultados dessas funções em arquivos binários locais de diagnóstico.
+
+Evidência do adaptador
+
+O jogo busca fichas de companheiro na categoria 3 e monta o ator usando os recursos da ficha. A API lê o identificador da instância no ator ativo e confere sua presença na lista. O teste carregou uma fada nativa na segunda sala de teste e observou a invocação em uma partida isolada.
+
+A tabela de habilidades é separada das fichas. A CDAPI conferiu o tipo e o custo de Chain Punch (14, comando, 10), do verbete 35 (passivo, custo zero) e de Invincible Vase (43, comando, 30). O cenário de Chain Punch invocou Ironside e executou a habilidade pelo comando nativo Y, levando a contagem de 100 a 90. A API fornece os dados de habilidade e o estado de aprendizado. O agendamento e a execução de novos efeitos passivos ficam pendentes.
+
+A tabela nativa confirmou duas rotas da forma 38, a forma 41 com 90 cristais nas famílias marcadas pela máscara 28 e a forma 40 com 70 cristais nas famílias marcadas por 3. A API publica essas regras. No teste controlado, a contagem inicial recebeu 70 cristais. O próprio jogo mudou a forma 38 para 40 e zerou os cristais. A CDAPI publicou ambas as mudanças. Regras especiais, evolução criada por mods e eventos específicos de passivos permanecem em investigação.

@@ -1,0 +1,24 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+CreateFileW
+CloseHandle
+GetFileSizeEx
+ReadFile
+OutputDebugStringA
+GetEnvironmentVariableW
+WriteFile
+MoveFileExW
+GetModuleFileNameW
+GetCurrentThreadId
+GetLastError
+GetFileAttributesW
+CreateDirectoryW
+FindFirstFileW
+FindNextFileW
+FindClose
+LoadLibraryExW
+GetProcAddress
+FreeLibrary
+FlushFileBuffers
+DeleteFileW
+GetTempFileNameW

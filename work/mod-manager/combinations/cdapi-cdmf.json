@@ -1,0 +1,52 @@
+[
+  {
+    "core_version": "v1.3",
+    "standalone": "e6b40a67d53af3ecb91570162bae0864bb14b6c7cbe7d0b6a08e18bba1fe4e94",
+    "combined": "f1686895429768bdf1704f48512b50d708147a52fd52d4cd6e14d6e1ee5b3eab"
+  },
+  {
+    "core_version": "v1.4",
+    "standalone": "7605bafeb0d8f93c0ad0cb7e9118ac4d908e6109a1a7c3d736bf4eea831af8c9",
+    "combined": "f916a92cd28503741f3edbe5bf86c00c8c8f2253ece3c9738d65620d39152dc7"
+  },
+  {
+    "core_version": "v1.5.0 / 1.15.0",
+    "standalone": "ef6f2176a04327c7afbcdcb8a7e6ca87f6ec3f7565a7728bbc1026fa41e805de",
+    "combined": "ac22ac3977d3a51ef5663d9d802b04d52832596279f01e5e949b5073f6731f2b"
+  },
+  {
+    "core_version": "1.5.0 + Animation Gallery / 1.15.0",
+    "standalone": "ef6f2176a04327c7afbcdcb8a7e6ca87f6ec3f7565a7728bbc1026fa41e805de",
+    "combined": "16cf2627fd70dab9b723d1d23413ee8e38fd912e13840c1d83d6a6215a151857"
+  },
+  {
+    "core_version": "1.5.0 + Animation Gallery Fase 5 / 1.15.0",
+    "standalone": "ef6f2176a04327c7afbcdcb8a7e6ca87f6ec3f7565a7728bbc1026fa41e805de",
+    "combined": "d2b8e0807726999fa630a48c23a35f01f40f20dc295bdf1db06d1d45c7aa7685"
+  },
+  {
+    "core_version": "1.5.0 + Animation Gallery Fase 7 / 1.15.0",
+    "standalone": "ef6f2176a04327c7afbcdcb8a7e6ca87f6ec3f7565a7728bbc1026fa41e805de",
+    "combined": "52ca2a3e4856302ba3e8dbfb12579a97f3242a17a8fd4a04e09ceff6e0264d9e"
+  },
+  {
+    "core_version": "1.5.0 / 1.15.0 • CDMF",
+    "standalone": "8e696579fd3472168d8f4f3747d3e066b34bc6aae5837230a63296ca0d01db5c",
+    "combined": "517f9e9818bf1f826583602dd4d5202d761ede86c56f10a98d6d754691b9e443"
+  },
+  {
+    "core_version": "1.5.0 / 1.15.0 • Gallery",
+    "standalone": "8e696579fd3472168d8f4f3747d3e066b34bc6aae5837230a63296ca0d01db5c",
+    "combined": "9a94caf8f45d7e7ac6bcb597cbb12142f4db6a5931bae951c9f1d74f3392c2d4"
+  },
+  {
+    "core_version": "1.5.0 / 1.15.0 • Gallery + Inimigos",
+    "standalone": "8e696579fd3472168d8f4f3747d3e066b34bc6aae5837230a63296ca0d01db5c",
+    "combined": "29ee7686f77dbe52458d381133e576b45272c816692cb6697ee322c47994ca65"
+  },
+  {
+    "core_version": "1.5.0 / 1.15.0 • Gallery + Eventos",
+    "standalone": "8e696579fd3472168d8f4f3747d3e066b34bc6aae5837230a63296ca0d01db5c",
+    "combined": "c3b314c048fec518dbbf04ecc53371eecd2bce86042907279ac3d3ef9e749f40"
+  }
+]

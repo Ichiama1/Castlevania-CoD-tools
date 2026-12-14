@@ -1,0 +1,13 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+CreateFileW
+ReadFile
+CloseHandle
+GetFileSizeEx
+OutputDebugStringA
+FindFirstFileW
+FindNextFileW
+FindClose
+GetEnvironmentVariableW
+WriteFile
+MoveFileExW
