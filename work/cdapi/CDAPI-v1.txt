@@ -1,35 +1,152 @@
-CDAPI v1 — contrato público de leitura
+CDAPI v1 — Public read interface
 
-Ambiente validado
-Port Windows x64 1.14.1 americano. O ZIP CDAPI Independente v1.1 pode ser ativado sozinho pelo Mod Manager. Para usar esta edição e o CDMF no mesmo perfil, o gerenciador seleciona a DLL da composição verificada com CDMF v1.4.
+Scope
+-----
 
-Uso em um consumidor nativo
-Inclua cdapi.h. Resolva os símbolos por nome com GetProcAddress no módulo Castlevania.dll já carregado pelo jogo. Confira CdApiGetAbiVersion() == CDAPI_ABI_V1. Os símbolos de identificadores são adicionais e precisam estar presentes antes do uso. O carregamento de código de terceiros na partida é um marco futuro.
+This reference covers the US Windows x64 1.14.1 test environment. Mod
+Manager could activate the standalone CDAPI v1.1 package on its own.
+When running alongside CDMF v1.4, the manager selected a verified
+combined DLL. See the repository README for the current 1.15.0 build.
 
-Semântica
-• CdApiReadSnapshotV1 recebe o endereço e o tamanho de um CdApiSnapshotV1 do chamador. A v1 exige sizeof(CdApiSnapshotV1), 1132 bytes na ABI Windows x64 sob alinhamento padrão. Somente CDAPI_OK preenche o buffer.
-• CDAPI_NOT_READY indica que ainda falta a primeira publicação. CDAPI_BUSY indica uma operação breve em andamento. Tente de novo na próxima atualização do consumidor. CDAPI_INVALID_ARGUMENT indica tamanho incorreto ou ponteiro nulo. O chamador fornece buffers válidos e não mantém referências à memória interna do jogo.
-• O estado é publicado na atualização nativa da câmera. revision identifica publicações sucessivas em módulo de 32 bits. Sua variação não é um relógio de combate nem um evento de mudança de estado.
-• Leia flags antes de consumir os dados. CDAPI_PLAYER_ACTIVE habilita os atributos, equipamento e inventário. CDAPI_PLAYER_POSITION_VALID indica quando há posição e orientação válidas. Um consumidor de jogabilidade deve considerar também menu, carregamento e cena. IDs de sala e mapa são os valores observados pelo port e podem ser transitórios fora da partida.
-• equipped_weapon_id é separado da bolsa de armas. weapon_bag contém os slots ocupados, com ID e quantidade. custom_weapons é uma extensão opcional do snapshot. Quando o CDMF fornece o catálogo, CDAPI_WEAPON_RESOURCES_READY indica recursos carregados. Sem um fornecedor a contagem catalog_count é zero. Com CDMF, o catálogo expõe os IDs nativos já persistidos, inclusive 0x179 (Aurea), 0x17A (Vigília) e 0x17B (Vesper).
-• CdApiLogV1 recebe nível e bytes da mensagem (1 a 512 bytes sem NUL). A saída vai para o canal de depuração do Windows. As quebras de linha são substituídas por espaços. Use mensagens ASCII para exibição consistente. O retorno confirma a chamada ao canal, sem confirmação de um depurador conectado.
-• O modo de diagnóstico opcional CDAPI_CAPTURE=1 grava cdapi-snapshot-v1.bin no diretório de execução em intervalos de 30 atualizações, usando a própria função pública de leitura. A captura é local e usa o mesmo layout público. Em uso normal ela fica desativada.
+Using the API from native code
+------------------------------
 
-Identificadores de conteúdo
-• A chave usa pacote:conteudo, com até 63 bytes ASCII. Os dois segmentos começam com letra minúscula ou dígito. Também aceitam ponto, hífen e sublinhado a partir do segundo caractere. Envie o comprimento sem o NUL. Use no pacote um nome próprio, por exemplo estudio.nome:lanca-lunar.
-• CdApiResolveContentIdV1 converte a chave para o ID nativo. CdApiReadContentIdV1 converte o ID nativo para um buffer de 64 bytes terminado em NUL. As duas funções deixam a saída intacta em caso de erro. CDAPI_NOT_FOUND indica que a associação ainda não existe no processo. CDAPI_BUSY pede uma nova tentativa na próxima atualização.
-• CdApiRegisterContentIdV1 fica disponível também na CDAPI independente. Use a função após confirmar o registro do recurso no jogo. O primeiro vínculo aceito permanece pelo processo inteiro. Repetir o mesmo vínculo é seguro. Reutilizar a mesma chave para outro número ou reutilizar um número do mesmo tipo com outra chave retorna CDAPI_CONFLICT. O limite é de 32 vínculos por processo. A v1.1 validou CDAPI_CONTENT_WEAPON. As builds de teste de inimigo e chefe acrescentam CDAPI_CONTENT_ENEMY e CDAPI_CONTENT_BOSS. O número precisa ser diferente de zero.
-• O provedor deve conservar a chave e o número nas próximas versões do conteúdo. Para armazenamento de terceiros, grave a chave e resolva-a em cada execução. O jogo continua gravando os números nativos nos seus saves. A API não aloca números, instala recursos nem reescreve saves.
-• O CDMF v1.4 publica cdmf:aurea (0x179), cdmf:vigilia (0x17A) e cdmf:vesper (0x17B) ao registrar as respectivas armas. Os pacotes atuais são reconhecidos automaticamente. A publicação confirma a existência da arma na tabela do jogo. Para verificar se modelo e ícone já carregaram, leia CDAPI_WEAPON_RESOURCES_READY no snapshot.
-• Para um novo pacote CDMF, rode `py set_content_id.py cdmf-origem.dar estudio.nome:lanca-lunar cdmf-lanca-lunar.dar`. O utilitário atualiza a declaração para v4 e preserva o número nativo e os campos do recurso. Use um número nativo disponível entre 0x17C e 0x18F e configure os outros IDs nativos no DAR de origem. Inclua no mod.json requires_cdmf_api igual a 1 e requires_cdmf_features com ["cdapi-content-ids-v1"]. O CDMF rejeita ambas as declarações quando a mesma chave é reivindicada por dois DARs válidos.
-• CDAPI_CAPTURE=1 também gera cdapi-content-v1.bin. Cada registro de 68 bytes contém um uint32 little-endian com o ID nativo e uma chave de 64 bytes terminada em NUL. A captura verifica a consulta de ida e volta para as armas do catálogo CDMF.
+Include cdapi.h. Use GetProcAddress to resolve named exports from the
+Castlevania.dll module already loaded by the game. Check that
+CdApiGetAbiVersion() == CDAPI_ABI_V1. Check for the optional content ID
+symbols before calling them. See CDAPI-Extensoes.md for the extension
+loader introduced after the initial read interface.
 
-Eventos de arena
-• Na build independente do teste do chefe, CdApiReadArenaEventV1 consulta os eventos públicos de início, derrota e saída. Resolva a função por nome antes do uso. Passe zero na primeira chamada e avance o cursor com sequence. A API conserva os 16 eventos mais recentes. Um salto no cursor sinaliza perda de eventos antigos. CDAPI_NOT_FOUND indica que ainda não há outro evento e CDAPI_BUSY indica que a consulta pode ser repetida.
-• CdApiArenaEventV1 tem 20 bytes no Windows x64. O consumidor pode usar o mapa, a sala e o ID do chefe para filtrar eventos. O saco de Isaac publica o ID 254. O adaptador vincula a barra nativa ao ator e sincroniza o valor quando o HP muda.
+Reading a snapshot
+------------------
 
-Fronteira e próximos contratos
-• A CDAPI tem fonte, build e pacote próprios. O Mod Manager continua registrando pacotes, verificando dependências e montando perfis. O carregador DAR pertence ao CDMF. A integração opcional fica no adaptador de catálogo que o CDMF fornece à API. O cabeçalho da CDAPI descreve uma cópia de dados, sem ponteiros internos ou endereços do XBE.
-• O adaptador 1.14.1 é quem conhece as estruturas nativas. Se outra build for validada, ela pode ter outro adaptador entregando o mesmo contrato público. Uma mudança incompatível requer novo símbolo e tipo versionado, com regressão para os consumidores v1.
-• A próxima expansão pode começar com observações de troca de sala e de equipamento. Confirme os limites de carregamento antes de oferecer eventos ou registro de callbacks.
-• Registros de serviços entre mods, inventário geral, entidades, chefes, Innocent Devils e evolução, habilidades, combate, progressão, recursos externos via API e armazenamento próprio de mods ficam para marcos com evidência nativa e testes específicos. O CDMF já usa parte desses sistemas internamente, como ações de arma e DARs. A v1 publica os dados descritos acima.
+Pass CdApiReadSnapshotV1 a pointer to your CdApiSnapshotV1 buffer and
+the exact sizeof(CdApiSnapshotV1). With default Windows x64 alignment,
+this is 1,132 bytes. Supply valid buffers and keep no references to
+internal game memory.
+
+    CDAPI_OK                The output buffer contains a snapshot.
+    CDAPI_NOT_READY         The first snapshot is still pending.
+    CDAPI_BUSY              Retry on your next update.
+    CDAPI_INVALID_ARGUMENT  Check the pointer and structure size.
+
+The native camera update publishes snapshots. The revision field is a
+wrapping 32-bit publication counter. Its value alone cannot tell you
+whether the game state changed or how much combat time elapsed.
+
+Read the flags before using the data. CDAPI_PLAYER_ACTIVE indicates
+valid player attributes, equipment, and inventory. Check
+CDAPI_PLAYER_POSITION_VALID for position and orientation. Also check
+menu, loading, and cutscene flags. Map and room IDs can be transient
+outside active gameplay.
+
+equipped_weapon_id is independent of the weapon_bag array, which lists
+occupied slots by ID and quantity. custom_weapons is optional. With no
+catalog provider, catalog_count is zero. When CDMF supplies the catalog,
+check CDAPI_WEAPON_RESOURCES_READY for loaded resources. The catalog uses
+the native IDs that the game stores in saves.
+
+Logging and capture
+-------------------
+
+CdApiLogV1 accepts a level and 1–512 message bytes without a NUL. It
+replaces line breaks with spaces and sends the result to the Windows
+debug channel. Use ASCII for consistent display. A successful return
+confirms the call even if no debugger is attached.
+
+CDAPI_CAPTURE=1 enables local diagnostics. Every 30 updates the adapter
+uses the public read function to write cdapi-snapshot-v1.bin in the
+working directory. The file uses the public structure layout. Capture is
+off by default.
+
+Content IDs
+-----------
+
+Use package:content keys of up to 63 ASCII bytes. Start each segment
+with a lowercase letter or digit. Subsequent characters may also include
+dots, hyphens, and underscores. Pass the byte count without the NUL.
+Choose a unique package name, for example estudio.nome:lanca-lunar.
+
+CdApiResolveContentIdV1 maps a key to its native ID.
+CdApiReadContentIdV1 maps a native ID to a NUL-terminated 64-byte buffer.
+Both functions preserve the caller's output on error. CDAPI_NOT_FOUND
+means the process has no such binding yet. Retry CDAPI_BUSY on the next
+update.
+
+CdApiRegisterContentIdV1 also works in standalone CDAPI. Call it after
+the game has registered the resource. The first accepted binding lasts
+for the process lifetime. Registering the same pair again is safe.
+Reusing a key for another number or a number of the same kind for
+another key returns CDAPI_CONFLICT. Native IDs must be nonzero. The
+registry holds 32 bindings per process.
+
+Version 1.1 validated CDAPI_CONTENT_WEAPON. The enemy and boss test
+builds added CDAPI_CONTENT_ENEMY and CDAPI_CONTENT_BOSS.
+
+Keep keys and numbers stable across content updates. External consumers
+should store the key and resolve it on each run. The game continues to
+store native numbers in its saves. The ID API leaves allocation, resource
+installation, and save handling to the caller and the game.
+
+CDMF integration
+----------------
+
+CDMF v1.4 automatically recognized these packages when present and
+published the corresponding bindings during registration.
+
+    cdmf:aurea      0x179
+    cdmf:vigilia    0x17A
+    cdmf:vesper     0x17B
+
+A published ID confirms an entry in the game's table. Check
+CDAPI_WEAPON_RESOURCES_READY separately for the model and icon.
+
+For a new declaration, run the following command from work/cdmf with
+your own source DAR.
+
+    py set_content_id.py cdmf-origem.dar estudio.nome:lanca-lunar cdmf-lanca-lunar.dar
+
+The utility upgrades the declaration to v4 and preserves the native
+number and resource fields. Choose an available native number from
+0x17C through 0x18F and configure the other IDs in the source DAR.
+Set requires_cdmf_api to 1 and requires_cdmf_features to
+["cdapi-content-ids-v1"] in mod.json. If two valid DAR declarations
+claim the same key, CDMF rejects both.
+
+CDAPI_CAPTURE=1 also writes cdapi-content-v1.bin. Each 68-byte record
+contains a little-endian uint32 native ID and a NUL-terminated 64-byte
+key. Capture checks round-trip resolution for the CDMF catalog.
+
+Arena events
+------------
+
+In the standalone boss test build, CdApiReadArenaEventV1 reports arena
+start, boss defeat, and exit. Resolve the symbol by name. Start with
+zero and advance the cursor to the returned sequence. The API retains
+16 events. A sequence gap signals missed events. CDAPI_NOT_FOUND means
+there is no newer event yet. Retry CDAPI_BUSY on a later update.
+
+CdApiArenaEventV1 occupies 20 bytes on Windows x64. Filter by map,
+room, and boss ID. The Isaac training dummy used ID 254. The adapter
+bound the native gauge to the actor and updated it as HP changed.
+
+Responsibilities and versioning
+-------------------------------
+
+CDAPI has its own source, build, and package. Mod Manager registers
+packages, checks dependencies, and prepares profiles. CDMF owns the
+DAR loader and supplies the optional catalog adapter. The public header
+defines copied data without internal game pointers or XBE addresses.
+
+The 1.14.1 adapter handles native layouts. Another build can use a
+different adapter behind the same interface. An incompatible change
+requires a new symbol, a versioned type, and regression tests for v1
+consumers.
+
+The original v1 roadmap identified room and equipment changes as
+candidates for observation, subject to checks at loading boundaries.
+It reserved callbacks, services, general inventory, actors, bosses,
+Innocent Devils, evolution, skills, combat, progress, external resources,
+and private storage for separate tests. CDMF already used some of these
+systems internally. See CDAPI-Innocent-Devils.txt, CDAPI-Extensoes.md,
+and CDAPI-Gameplay.md for the later interfaces.

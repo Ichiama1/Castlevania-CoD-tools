@@ -1,39 +1,67 @@
-# CDAPI 1.5.0 para Windows 1.14.1 EUA
+# CDAPI 1.5.0 gameplay API
 
-Ative um núcleo CDAPI no perfil modificado do Mod Manager. A 1.4 aceita as extensões V1 da 1.3. Mods V2 exportam CdApiDescribeV2 e usam cdapi_gameplay.h. Declare a versão inteira positiva do pacote e a lista de dependências obrigatórias. Os limites de versão são inclusivos e o máximo zero é aberto. Para aceitar um mod legado sem versão declarada use ambos os limites zero. A versão do serviço continua independente da versão do pacote.
+Use [cdapi_gameplay.h](cdapi_gameplay.h) to implement a V2 module. The examples in this guide come from the US Windows 1.14.1 test profile. Follow the [build guide](../../README.md#build-the-tools) for the 1.15.0 port.
 
-A CDAPI descobre as DLLs e valida seus descritores antes de chamar ready. Cada dependência precisa ter iniciado com sucesso. Dependência ausente, incompatível, circular ou com falha impede a inicialização dos dependentes. Outros mods continuam. DLLs são nativas do processo; o carregador trata erros retornados e falhas de carregamento do Windows. Serviços e operações de jogo estão disponíveis durante os callbacks após a inicialização.
+## Module startup
 
-Em um módulo V2, converta o ponteiro do host para CdApiHostV2 durante o callback. As operações de jogo exigem Hector ativo fora de menus, cenas e carregamentos. inventory copia os seis equipamentos e as entradas ocupadas das nove bolsas do port. change_item opera sobre IDs originais dessas bolsas. A quantidade assinada indica adição ou remoção. A API verifica quantidade disponível e o limite do próprio item. equip recebe o índice do slot do menu e um item que o jogador possui, troca o equipamento e devolve o anterior. item_unlocked consulta o valor da flag nativa associada à ficha do item quando disponível. CDAPI_NOT_FOUND indica ausência dessa flag.
+Enable a CDAPI core in the manager's modded profile. CDAPI 1.4 added the V2 interface while retaining support for [V1 extensions](CDAPI-Extensoes.md) from 1.3.
 
-room_entered recebe a primeira sala jogável e as mudanças observadas de mapa e sala. Os IDs anteriores são -1 na primeira entrada. evolution_rule acrescenta uma condição à escolha nativa de evolução. A origem e o destino devem formar uma rota nativa conhecida. A máscara seleciona as famílias de cristais e a quantidade define a soma mínima. Uma regra adicional por forma de origem é aceita por sessão; em conflito a primeira permanece. Quando a condição adicional é satisfeita ela tem prioridade, e as regras originais continuam disponíveis para as demais situações.
+Export `CdApiDescribeV2`, declare a positive integer package version, and list the required dependencies. Version bounds are inclusive. A maximum of zero means no upper bound. Set both bounds to zero to accept a legacy module that declares no version. The package version and service version are independent.
 
-## Registros e encontros
+CDAPI discovers DLLs and validates descriptors before it calls `ready`. Dependencies must initialize successfully first. A missing, incompatible, circular, or failed dependency blocks the modules that require it. Unrelated modules can continue. The loader handles returned errors and Windows loader failures. Each DLL runs inside the game process.
 
-Para esvaziar um slot use `equip(slot, 0)`. O item anterior volta à bolsa. Um slot já vazio retorna sucesso. Se a bolsa não comportar a peça devolvida, a operação informa falta de capacidade antes de mudar o equipamento.
+After initialization, a V2 callback can cast the host pointer to `CdApiHostV2` to access services and gameplay operations. Check that Hector is active and the game is outside menus, cutscenes, and loading screens before calling gameplay functions.
 
-Use `register_type` durante o jogo com uma chave que comece pelo ID do seu módulo seguido de dois-pontos. Para inimigos e chefes, esta versão aceita números de 256 a 287 e a ficha de esqueleto como modelo. Para Innocent Devils, aceita números de 61 a 92 e formas nativas de 1 a 58 que tenham ficha disponível. A nova ficha herda os recursos e o construtor do modelo. O registro vale pela sessão. Para formas que o jogador pode gravar, use o descritor persistente abaixo.
+## Inventory and equipment
 
-`spawn_enemy` usa coordenadas do mundo, os recursos já carregados na sala e os PV definidos pela ficha. A criação devolve um identificador de instância exclusivo da sessão. O módulo que criou a instância pode ler seus PV, ajustar o dano recebido de 0 a 1000 por cento e solicitar a remoção. O jogo executa a remoção durante sua atualização. A barra nativa admite uma arena ativa. Os eventos de início, derrota e saída usam a interface pública de arena já existente.
+| Host function | Behavior |
+| --- | --- |
+| `inventory` | Copies six equipment slots and occupied entries from the nine inventory bags. |
+| `change_item` | Uses a native item ID and a signed quantity. Positive values add items and negative values remove them. The host checks available stock and item limits. |
+| `equip` | Takes a menu slot index and an owned item ID. The old item returns to the bag. |
+| `item_unlocked` | Reads the native flag attached to an item record. Returns `CDAPI_NOT_FOUND` when the record has no flag. |
 
-`read_hit` copia um registro de dano observado no cálculo de impacto do jogo. Passe zero para iniciar a leitura e depois a última sequência recebida. São retidos 32 registros. Uma lacuna na sequência indica perda de registros. Os campos incluem tipo de inimigo, mapa, sala e PV antes e depois. A instância vale zero para atores que o carregador de extensões não criou.
+Call `equip(slot, 0)` to clear a slot. An empty slot already satisfies the request. If the bag cannot hold the returned item, the operation reports insufficient capacity and leaves the equipment unchanged.
 
-## Habilidades dos Innocent Devils
+## Rooms and progress
 
-Declare as habilidades na tabela `abilities` do descritor V2. Os nomes são locais ao mod. O passivo recebe uma entrada e uma saída quando muda o parceiro ativo ou sua forma. A habilidade ativa é chamada por `cast` e exige a forma invocada e corações suficientes. A CDAPI debita o custo nativo antes de chamar o efeito. O mod decide qual ação de jogo dispara a chamada.
+- `room_entered` reports the first playable room and subsequent map or room changes. On the first call, both previous IDs are `-1`.
+- `map_rooms` enumerates the region's rooms from the map screen table. Pass a null buffer and zero capacity to get the required count.
+- `progress` reads the saved unlock flags for Trevor mode, Crazy mode, and the Moai bonus. The port can also enable a bonus through external settings.
+- `progress_changed` reports the previous and current flags when a value changes during play.
 
-### Formas gravadas e comandos pelo controle
+## Registration and encounters
 
-O descritor opcional `CdApiDevilModuleV2` contém o descritor V2 como primeiro campo. Exporte `CdApiDescribeV2`, devolva `&mod.module` e defina `callbacks.size` como `sizeof(mod)`. Declare a chave completa, o ID de forma (61 a 92) e a forma original usada como modelo (1 a 58 com ficha disponível). Mantenha a chave e os IDs nas atualizações do mod. A CDAPI registra a identidade na inicialização e monta a ficha quando o jogo a solicita, inclusive durante uma carga a frio. O slot continua sendo gravado pelo jogo em C2Save.dat. Carregue a partida com os mesmos mods que definem seus conteúdos.
+Use `register_type` during gameplay with a key prefixed by your module ID and a colon. A registered type inherits the template's resources and constructor. Registration lasts for the session. For forms that must survive a save and reload, use the persistent descriptor below.
 
-Para cada comando, indique o índice em `abilities`, um ID exclusivo de 128 a 159, a habilidade original que fornece o ícone, o nome de exibição e a descrição em ASCII. `CdApiReadDevilSkillV1` consulta o tipo e o custo pelo ID do comando. A CDAPI acrescenta o comando ao primeiro dos 12 espaços livres da forma. Um repertório cheio conserva as habilidades aprendidas. O jogo grava o repertório e a seleção. A tela de pausa em Innocent Devil → Ability mostra o ícone, o nome, o custo e a descrição do comando. O nome da forma e seu retrato usam a apresentação do modelo nativo. Cada descritor declara uma forma e até 12 comandos. Uma colisão de ID entre módulos aparece no log e impede a inicialização do segundo módulo.
+| Type | New ID range | Template |
+| --- | --- | --- |
+| Enemy or boss | 256–287 | Skeleton record |
+| Innocent Devil | 61–92 | Native form 1–58 with an available record |
 
-Em `examples/devil_menu.cpp`, a forma 38 pode evoluir para 62 com dois cristais da primeira família. A forma 62 aprende Alquimia (128). Segure LT e use o direcional horizontal para selecionar Alquimia. Use LT + Y para ativar. O ícone vem de Chain Punch. A habilidade consome sete corações e tenta adicionar uma Potion pelo inventário da CDAPI.
+`spawn_enemy` uses world coordinates, resources already loaded in the room, and the record's HP. It returns a session-specific instance ID. The owning module can query `enemy_hp`, set `incoming_damage_percent` from 0 to 1000, and request removal through `remove_enemy`. The game processes removal on its update. The native boss gauge supports one active arena. The public arena interface reports start, defeat, and exit.
 
-## Regiões e marcos
+Call `read_hit` with zero on the first read, then pass the last sequence number you received. The host retains 32 records. A gap means the reader missed older entries. Each record includes enemy type, map, room, and HP before and after the hit. The instance ID is zero for actors created outside the extension loader.
 
-`map_rooms` enumera as salas da região usando a tabela da tela de mapa. Com o buffer vazio e capacidade zero, retorna a quantidade necessária. `progress` lê as flags gravadas dos modos Trevor e Crazy e do bônus Moai. `progress_changed` informa o valor anterior e o atual quando uma dessas flags muda em jogo. O port também possui opções que podem liberar um bônus por configuração externa.
+## Innocent Devil abilities and evolution
 
-## Teste reproduzível
+Declare abilities in the V2 descriptor's `abilities` table. Names are local to the module. Passive abilities receive entry and exit phases when the active companion or its form changes. A command ability runs through `cast` and requires the correct summoned form and enough hearts. CDAPI deducts the native cost before calling the effect. The module chooses the trigger.
 
-O arquivo `examples/gameplay.cpp` é a sonda usada por `test_gameplay.py` no projeto, em um perfil descartável. O teste usa equipamentos nativos, registra uma forma e um chefe, provoca uma mudança de flag e fornece dois cristais de teste. Para usar a API em outro mod, bastam os cabeçalhos do SDK e a DLL do próprio mod.
+`evolution_rule` adds a condition to a known native evolution route. The mask selects crystal families and the quantity sets the minimum combined count. The first additional rule registered for a source form takes precedence for the session. If its condition fails, the game still evaluates the original rules.
+
+### Persistent forms and controller commands
+
+1. Place the V2 descriptor first in `CdApiDevilModuleV2`. Export `CdApiDescribeV2`, return `&mod.module`, and set `callbacks.size` to `sizeof(mod)`.
+2. Declare a fully qualified key, a form ID from 61 to 92, and a valid native template form from 1 to 58. Keep these identifiers stable across releases.
+3. Each command needs an index into `abilities`, a unique ID from 128 to 159, a native skill for its icon, an ASCII display name, and an ASCII description.
+4. Use `CdApiReadDevilSkillV1` to look up a command's type and cost by ID.
+
+CDAPI registers the identity at startup and builds the record when requested, including during a cold load. The game writes the slot to `C2Save.dat`. Load the save with the same content modules enabled.
+
+Each descriptor supports one form and up to 12 commands. CDAPI fills the first free slot and preserves learned skills when all slots are full. The game saves the skill list and selection. The **Innocent Devil → Ability** menu displays the icon, name, cost, and description. The form uses the template's name and portrait. A duplicate ID produces a log entry and prevents the second module from starting.
+
+### Historical examples
+
+The original `examples/devil_menu.cpp` let form 38 evolve into 62 with two crystals from the first family. Form 62 learned Alquimia (128), which used the Chain Punch icon. Holding LT and pressing left or right selected the command. LT + Y spent seven hearts and attempted to add a Potion through the inventory API.
+
+The separate `test_gameplay.py` test used `examples/gameplay.cpp` in a disposable profile. It exercised native equipment, registered a form and a boss, changed a progress flag, and supplied two test crystals. These fixtures are outside this source package. To develop an extension, use the SDK headers and your own DLL with a compatible CDAPI core.

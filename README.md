@@ -1,64 +1,87 @@
-# Ferramentas para Castlevania Curse of Darkness
+# Castlevania: Curse of Darkness — PC Modding Tools
 
-Código-fonte para o port Windows x64 americano 1.15.0. Este repositório reúne ferramentas que compartilham código e usam a mesma estrutura de pastas. O jogo, os compiladores do port, os mods e as DLLs compiladas ficam fora do repositório.
+Manage mod profiles, preview animations, and build native extensions for the [CastlevaniaCOD-PC 1.15.0 port](https://github.com/jmafort/CastlevaniaCOD-PC/releases/tag/v1.15.0). These tools target **Windows x64 and the US Xbox release** of *Castlevania: Curse of Darkness*.
 
-| Componente | Código | Função |
-| --- | --- | --- |
-| Gerenciador | [Interface e biblioteca](work/mod-manager/) | Importar pacotes, verificar conflitos e manter perfis separados |
-| CDAPI 1.5.0 | [API e SDK](work/cdapi/) | Consultar o estado do jogo, registrar serviços e desenvolver extensões |
-| CDMF | [Catálogo](work/cdmf/) e [integração](outputs/CDMF/) | Registrar conteúdo, comandos e eventos |
-| Animation Gallery | [Editor](outputs/Gallery/) | Catalogar, visualizar e editar animações |
-| Squeletion Got New Bones | [Mapeamento](outputs/Gallery/squeletion.py) e [ponte para Blender](outputs/Squeletion/ponte.py) | Adaptar animações de esqueletos humanoides |
+This repository contains source code and build scripts. You need your own game disc or extracted game files and a working build of the port. The repository excludes game files, the port's compiler, compiled DLLs, and content mods.
 
-## Créditos
+[Build the tools](#build-the-tools) · [Open the gallery](#open-the-gallery) · [Develop an extension](#develop-an-extension) · [Credits](#credits)
 
-Estas ferramentas independentes foram desenvolvidas para a [versão 1.15.0 do CastlevaniaCOD-PC](https://github.com/jmafort/CastlevaniaCOD-PC/releases/tag/v1.15.0), com foco na edição americana para Windows.
+## Choose a tool
 
-- [jmafort e colaboradores](https://github.com/jmafort/CastlevaniaCOD-PC) mantêm a versão do port usada no desenvolvimento e nos testes.
-- [Pazzi7054](https://github.com/Pazzi7054/CastlevaniaCOD-PC) criou o port para PC que deu origem a essa versão.
-- [TGP482](https://github.com/TGP482/XboxXBERecomp) criou o Xbox XBE Recomp, o recompilador e ambiente de execução usados pelo port.
-- A Konami é a responsável pelo jogo original *Castlevania: Curse of Darkness*.
+| Tool | What you can do |
+| --- | --- |
+| [Mod Manager](work/mod-manager/) | Import packages, check for conflicts, and keep clean and modded profiles separate. |
+| [Animation Gallery](outputs/Gallery/) | Browse and preview clips, edit motion, and export a project as a mod package. |
+| [Squeletion Got New Bones](outputs/Gallery/squeletion.py) | Map bones from a humanoid rig to Hector and import motion through the [Blender bridge](outputs/Squeletion/ponte.py). |
+| [CDAPI 1.5.0](work/cdapi/) | Read game state, expose services to other extensions, and respond to gameplay events. |
+| [CDMF](work/cdmf/) | Register content in the catalog and define [commands and animation events](outputs/CDMF/). |
 
-Este projeto de fãs é independente da Konami e dos projetos citados. Para usar as ferramentas, você precisa da sua própria cópia do jogo. Mantenha a DLL recompilada, os arquivos gerados a partir do jogo e os dados do disco apenas no seu computador. Consulte os [créditos e as condições de distribuição do port](https://github.com/jmafort/CastlevaniaCOD-PC#legal).
+## Build the tools
 
-## Requisitos
+### Prerequisites
 
-- Windows x64, PowerShell 7 e compilador C# do .NET Framework 4.x em Framework64.
-- Python com Tk, NumPy, SciPy e Pillow. A verificação local usou Python 3.15.
-- Uma instalação própria e limpa do port americano 1.15.0, com os dados extraídos em `assets` e uma compilação completa. A pasta indicada por COD_BUILD_115 deve conter Castlevania.exe, Castlevania.dll, version.txt, os dados e o diretório compiler. São necessários clang.exe, lld-link.exe, Castlevania.lib e as unidades .cpp e .obj em compiler/work/Castlevania.
-- Blender para importar arquivos pelo New Bones. Se a detecção automática falhar, defina SGNB_BLENDER com o caminho de blender.exe.
-- Espaço para uma cópia dos dados. A base e os perfis ficam no mesmo volume NTFS.
+- Windows x64, PowerShell 7, and the .NET Framework 4.x C# compiler under `Framework64`.
+- Python with Tk and the Windows `py` launcher. The local build used Python 3.15. The commands below install NumPy, SciPy, and Pillow in a virtual environment.
+- A clean 1.15.0 installation with extracted game data in `assets`. Complete the port's first build before running the scripts here.
+- An NTFS volume with room for a local copy of the game data. Keep the base and profiles on the same volume.
+- Blender for New Bones imports. The rest of the tools can run without Blender.
 
-## Compilar
+### Set the paths and compile
 
-Abra o PowerShell 7 na raiz, ajuste a pasta local e execute os comandos abaixo. COD_PORT_115 aponta para a pasta que contém o executável. COD_BUILD_115 pode apontar para outra cópia compilada e limpa.
+Open PowerShell 7 in the repository root. Replace the example path with the directory containing `Castlevania.exe`. Keep this PowerShell window open for the first run.
 
-~~~powershell
+```powershell
 py -m venv .venv
 $env:COD_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $env:COD_PYTHON -m pip install -r .\requirements.txt
-$env:COD_BUILD_115 = 'E:\Jogos\CastlevaniaCOD-PC'
+$env:COD_BUILD_115 = 'E:\Games\CastlevaniaCOD-PC'
 $env:COD_PORT_115 = $env:COD_BUILD_115
 .\build.ps1
-~~~
+```
 
-O script compila o Gerenciador, a CDAPI independente, o núcleo combinado e os componentes da Gallery. No fim, verificar.py compara os hashes dos binários e testa uma associação de ossos. Se um hash divergir, confira os arquivos de entrada e o compilador. Para compilar só o Gerenciador, execute `.\work\mod-manager\build.ps1`.
+`COD_PORT_115` selects the installation to launch. `COD_BUILD_115` can point to a separate clean build. That directory must contain `Castlevania.exe`, `Castlevania.dll`, `version.txt`, `assets`, and `compiler`. Check that `compiler` contains `clang.exe`, `lld-link.exe`, `Castlevania.lib`, and the generated `.cpp` and `.obj` files under `work/Castlevania`.
 
-## Primeira execução
+To build only the Mod Manager, run `.\work\mod-manager\build.ps1` instead of the top-level build script.
 
-1. Na mesma sessão do PowerShell, execute `& '.\outputs\Gerenciador de Mods Castlevania.exe'`. A biblioteca começa vazia. Se necessário, selecione Castlevania.exe.
-2. Para preparar a base da Gallery sem iniciar o jogo, execute `& $env:COD_PYTHON .\work\mod-manager\manager.py prepare clean`. Aguarde a cópia inicial.
-3. Abra a Animation Gallery pelo Gerenciador ou pelos arquivos CMD de outputs. Em **Criar / importar**, abra **New Bones** para mapear os ossos de uma animação.
-4. Guarde seus projetos em outputs/Projetos. As configurações e os perfis ficam em work/mod-manager/state. Essas pastas são locais.
+## Open the gallery
 
-## Escopo desta edição
+Prepare a clean profile, then start the manager from the same PowerShell session.
 
-Os núcleos compilados ficam em work/cdapi/package-extensions-1.15.0 e work/cdapi/package-extensions-cdmf-1.15.0. A Gallery produz localmente pacotes de integração em outputs/CDMF. A verificação dos hashes depende da versão indicada.
+```powershell
+& $env:COD_PYTHON .\work\mod-manager\manager.py prepare clean
+& '.\outputs\Gerenciador de Mods Castlevania.exe'
+```
 
-O editor IK da Fase 2 é opcional e específico para os pacotes externos Áurea e Vigília. Ele requer ambos importados no Gerenciador e a execução local de outputs/CDMF/Fase2/converter.py para gerar as variantes. A Gallery e o New Bones funcionam de forma independente desse editor. As referências de compatibilidade no código não incluem os pacotes. O movimento específico de ICHIAMA e os exemplos de mods ficaram fora desta edição.
+The first command copies the base data without starting the game. The manager starts with an empty library. If prompted, select `Castlevania.exe` from your 1.15.0 installation.
 
-A documentação do SDK em work/cdapi descreve também versões anteriores e exemplos externos. Para esta edição, siga a compilação acima. O alvo verificado é a versão 1.15.0.
+1. Open **Animation Gallery** from the manager or run `outputs\Castlevania Animation Gallery.cmd`. Wait for the first scan to finish.
+2. Select a clip. Use **Pausar** (Pause) and **Reproduzir** (Play) to inspect it.
+3. To import a humanoid animation, choose **Criar / importar** (Create / import) → **New Bones**. Choose an FBX, BVH, GLB, or glTF file and review the bone mapping. If Blender is missing, set `SGNB_BLENDER` to the full path of `blender.exe` before opening the gallery.
+4. Use **Salvar projeto** (Save project) to keep an editable copy in `outputs/Projetos`. The manager stores settings and profiles in `work/mod-manager/state`.
 
-## Antes de compartilhar
+The interface uses Portuguese labels. To open New Bones directly, run `outputs\Castlevania Squeletion Got New Bones.cmd` after preparing the profile.
 
-Revise os arquivos preparados para commit. O .gitignore restringe os novos arquivos aos nomes listados e às pastas necessárias. Para acrescentar outro arquivo, revise o conteúdo e adicione uma regra explícita. Mantenha dados do jogo, perfis, projetos pessoais e arquivos compilados fora do repositório.
+## Develop an extension
+
+Start with the [gameplay API](work/cdapi/CDAPI-Gameplay.md) for V2 modules or the [extension guide](work/cdapi/CDAPI-Extensoes.md) for the V1 lifecycle, packaging, and services. The [snapshot reference](work/cdapi/CDAPI-v1.txt) and [Innocent Devil notes](work/cdapi/CDAPI-Innocent-Devils.txt) cover the read interfaces.
+
+The guides include historical tests against port 1.14.1 and refer to example packages outside this repository. Use the build instructions above for the 1.15.0 target. The build writes the standalone CDAPI core to `work/cdapi/package-extensions-1.15.0`, the combined CDAPI and CDMF core to `work/cdapi/package-extensions-cdmf-1.15.0`, and local integration packages under `outputs/CDMF`.
+
+## Verification and limitations
+
+The build runs [verificar.py](verificar.py) to check binary hashes, validate three gallery packages, and test a basic hip and head mapping. To repeat those checks without launching the game, run `& $env:COD_PYTHON .\verificar.py`. If a hash differs, check the port version, compiler, and build inputs.
+
+A local scan indexed 6,845 clips from the US game data without reporting parsing errors. The source-package checks did not cover a full playthrough, the graphical interfaces, or an end-to-end Blender import.
+
+The optional Phase 2 IK editor requires the external Áurea and Vigília packages. Import both into the manager and run `& $env:COD_PYTHON .\outputs\CDMF\Fase2\converter.py` to generate the variants. Animation Gallery and New Bones work independently of this editor. This edition omits ICHIAMA-specific motion and sample mods.
+
+## Credits
+
+- [jmafort and contributors](https://github.com/jmafort/CastlevaniaCOD-PC) maintain the fork used to develop and test these tools.
+- [Pazzi7054](https://github.com/Pazzi7054/CastlevaniaCOD-PC) created the original PC port that the fork builds on.
+- [TGP482](https://github.com/TGP482/XboxXBERecomp) created Xbox XBE Recomp, the port's static recompiler and runtime.
+- Konami developed the original *Castlevania: Curse of Darkness*.
+
+This independent fan project has no affiliation with Konami or the projects listed above. Follow the port's [distribution guidelines](https://github.com/jmafort/CastlevaniaCOD-PC#legal). Keep game data, generated game code, `Castlevania.dll`, and packages containing that DLL on your own computer.
+
+Before committing a new file, review its contents and add its path to [`.gitignore`](.gitignore). This file uses an explicit list of allowed paths to keep profiles, personal projects, and build artifacts out of the repository.
